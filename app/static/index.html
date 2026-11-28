@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agente Dólar — Painel de Leads & Automação WhatsApp Business</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">$</div>
+        <div>
+          <h1>Agente Dólar — Prospecção Automática de Sites</h1>
+          <p>Maps Scraper ➔ Qualificação IA/Score ➔ Mensagem Gatilho ➔ WhatsApp Business</p>
+        </div>
+      </div>
+
+      <div class="status-pills">
+        <div class="pill" id="waPill" title="Status da conexão WhatsApp Business">
+          <span class="dot" id="waDot"></span>
+          <span id="waStatusText">WhatsApp: Verificando...</span>
+        </div>
+
+        <div class="pill" id="supaPill" style="cursor:pointer" onclick="openSupabaseModal()" title="Clique para sincronizar ou configurar Supabase">
+          <span class="dot" id="supaDot"></span>
+          <span id="supaStatusText">Supabase: Verificando...</span>
+        </div>
+
+        <button class="autopilot-btn" id="autopilotBtn" onclick="toggleAutopilot()">
+          <span id="autopilotIcon">⏸️</span>
+          <span id="autopilotLabel">Piloto Automático: OFF</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card kpi-relevant" onclick="switchBucket('relevant')">
+        <div class="kpi-label">🎯 Leads Relevantes <span>Sem Site + Qualificados</span></div>
+        <div class="kpi-value" id="kpiRelevant">0</div>
+        <div class="kpi-sub">Score médio: <strong id="kpiAvgScore">0</strong>/100</div>
+      </div>
+
+      <div class="kpi-card kpi-queue" onclick="switchBucket('will_receive')">
+        <div class="kpi-label">⏳ Ainda Vão Receber <span>Fila de Disparo</span></div>
+        <div class="kpi-value" id="kpiWillReceive">0</div>
+        <div class="kpi-sub" id="kpiNextDispatch">Prontos com mensagem gatilho</div>
+      </div>
+
+      <div class="kpi-card kpi-sent" onclick="switchBucket('sent')">
+        <div class="kpi-label">✅ Já Receberam Mensagem <span>Enviados no WhatsApp</span></div>
+        <div class="kpi-value" id="kpiSent">0</div>
+        <div class="kpi-sub">Hoje: <strong id="kpiSentToday">0</strong> • 💬 Responderam: <strong id="kpiReplied">0</strong></div>
+      </div>
+
+      <div class="kpi-card kpi-total" onclick="switchBucket('all')">
+        <div class="kpi-label">📊 Base Total Mapeada <span>Maps Scraper</span></div>
+        <div class="kpi-value" id="kpiTotal">0</div>
+        <div class="kpi-sub"><span id="kpiHasSite">0</span> já possuem site próprio</div>
+      </div>
+    </section>
+
+    <!-- 3-Column Automation Control Deck -->
+    <section class="control-grid">
+      <!-- 1. Maps Scraper -->
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>🔍 1. Gerador de Leads (Maps Scraper)</span>
+          <span id="scraperBadge" class="badge badge-score-low">Pronto</span>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nicho / Negócio</label>
+            <input type="text" id="scrapeQuery" placeholder="Ex: Clínica de Estética, Advogado" value="Clínica de Estética" />
+          </div>
+          <div class="form-group">
+            <label>Cidade / Região</label>
+            <input type="text" id="scrapeLocation" placeholder="Ex: São Bernardo do Campo, SP" value="São Bernardo do Campo, SP" />
+          </div>
+        </div>
+
+        <div class="form-row" style="align-items: flex-end;">
+          <div class="form-group">
+            <label>Máx. Resultados</label>
+            <select id="scrapeMax">
+              <option value="20">20 empresas</option>
+              <option value="40" selected>40 empresas</option>
+              <option value="80">80 empresas</option>
+            </select>
+          </div>
+          <button class="btn btn-blue" id="btnRunScraper" onclick="runScraperNow()">
+            🚀 Buscar no Maps Agora
+          </button>
+        </div>
+
+        <div style="border-top: 1px solid var(--border); padding-top: 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label style="font-size:0.78rem; color:var(--muted); display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="chkAutoScrape" onchange="saveQuickSettings()" />
+            Busca automática contínua (a cada 60 min)
+          </label>
+
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+            📂 Subir .xlsx/.csv
+            <input type="file" id="excelUploadInput" accept=".xlsx,.csv" style="display:none" onchange="uploadExcelFile(event)" />
+          </label>
+        </div>
+      </div>
+
+      <!-- 2. WhatsApp Business Connection -->
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>📱 2. WhatsApp Business</span>
+          <button class="btn btn-secondary btn-sm" onclick="refreshWhatsAppQR(true)">🔄 Novo QR</button>
+        </div>
+
+        <div class="wa-connect-box" id="waConnectBox">
+          <p style="font-size:0.82rem; color:var(--muted);">Carregando conexão WhatsApp Business...</p>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:space-between;">
+          <button class="btn btn-secondary btn-sm" onclick="generatePairingCode()">
+            🔢 Código de Pareamento
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="sendTestWhatsApp()">
+            📲 Testar Meu Número
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="logoutWhatsApp()">
+            Desconectar
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Cadence, Trigger Template & Supabase -->
+      <div class="panel-card">
+        <div class="panel-title">
+          <span>⚡ 3. Mensagem Gatilho & Cadência</span>
+          <button class="btn btn-secondary btn-sm" onclick="openTemplateModal()">✏️ Configurar Gatilho</button>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Delay Mín / Máx (seg)</label>
+            <div style="display:flex; gap:6px;">
+              <input type="number" id="cfgMinDelay" value="35" min="10" style="width:100%" />
+              <input type="number" id="cfgMaxDelay" value="75" min="15" style="width:100%" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Limite Diário / Score Mín.</label>
+            <div style="display:flex; gap:6px;">
+              <input type="number" id="cfgDailyLimit" value="80" min="1" style="width:100%" />
+              <input type="number" id="cfgMinScore" value="50" min="10" max="100" style="width:100%" />
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:0.77rem; color:var(--muted);">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="chkBusinessHours" checked />
+            Horário Comercial:
+          </label>
+          <div style="display:flex; align-items:center; gap:5px;">
+            <input type="number" id="cfgWorkStart" value="8" min="0" max="23" style="width:54px; padding:4px 6px;" />
+            <span>h às</span>
+            <input type="number" id="cfgWorkEnd" value="20" min="1" max="24" style="width:54px; padding:4px 6px;" />
+            <span>h</span>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:2px;">
+          <button class="btn btn-primary" style="flex:1" onclick="saveQuickSettings(true)">
+            💾 Salvar Automação
+          </button>
+          <button class="btn btn-secondary" onclick="syncSupabaseNow()" title="Sincronizar leads com o Supabase">
+            ☁️ Sync Supabase
+          </button>
+        </div>
+
+        <div style="font-size:0.76rem; color:var(--muted); background:#0d1320; padding:8px 10px; border-radius:8px; border:1px solid var(--border);">
+          💡 <strong>Fluxo 100% Automático:</strong> Novos leads sem site ganham mensagem gatilho personalizada e entram em <em>Ainda Vão Receber</em>. Com o Piloto Automático ligado, o disparo sai direto do seu WhatsApp Business.
+        </div>
+      </div>
+    </section>
+
+    <!-- CRM Leads Table Section -->
+    <section class="crm-section">
+      <div class="crm-header">
+        <div class="tabs">
+          <button class="tab-btn active" data-bucket="relevant" onclick="switchBucket('relevant')">
+            🎯 Leads Relevantes <span class="tab-count" id="tabCountRelevant">0</span>
+          </button>
+          <button class="tab-btn" data-bucket="will_receive" onclick="switchBucket('will_receive')">
+            ⏳ Ainda Vão Receber <span class="tab-count" id="tabCountQueue">0</span>
+          </button>
+          <button class="tab-btn" data-bucket="sent" onclick="switchBucket('sent')">
+            ✅ Já Receberam Mensagem <span class="tab-count" id="tabCountSent">0</span>
+          </button>
+          <button class="tab-btn" data-bucket="replied" onclick="switchBucket('replied')">
+            💬 Responderam <span class="tab-count" id="tabCountReplied">0</span>
+          </button>
+          <button class="tab-btn" data-bucket="failed" onclick="switchBucket('failed')">
+            ⚠️ Sem WhatsApp / Erro <span class="tab-count" id="tabCountFailed">0</span>
+          </button>
+          <button class="tab-btn" data-bucket="all" onclick="switchBucket('all')">
+            📋 Todos Mapeados <span class="tab-count" id="tabCountAll">0</span>
+          </button>
+        </div>
+
+        <div class="filters-bar">
+          <input type="text" id="searchInput" placeholder="Buscar empresa, telefone, cidade..." oninput="debouncedLoadLeads()" style="min-width:210px" />
+          <button class="btn btn-primary btn-sm" onclick="openNewLeadModal()">➕ Novo Lead</button>
+          <button class="btn btn-secondary btn-sm" onclick="requeueFailedLeads()" title="Recolocar leads com erro na fila de disparo">🔁 Reenfileirar Erros</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportCurrentBucket()" title="Baixar aba atual em CSV">📥 CSV</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadAllData()">🔄 Atualizar</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Negócio / Localização</th>
+              <th>WhatsApp / Contato</th>
+              <th>Diagnóstico do Site</th>
+              <th>Score</th>
+              <th>Status do Disparo</th>
+              <th>Mensagem Gatilho Personalizada</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="leadsTableBody">
+            <tr>
+              <td colspan="7" style="text-align:center; padding:32px; color:var(--muted);">Carregando leads...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Live Automation Logs -->
+    <section class="logs-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <strong style="font-size:0.85rem;">📡 Console de Automação em Tempo Real</strong>
+        <span style="font-size:0.75rem; color:var(--muted);" id="runtimeStatusLabel">Worker ativo</span>
+      </div>
+      <div id="scraperJobsContainer" class="jobs-strip"></div>
+      <div class="logs-list" id="logsContainer"></div>
+    </section>
+  </div>
+
+  <!-- Modal: Edit/Preview Lead Trigger Message & Send -->
+  <div class="modal-backdrop" id="leadModal">
+    <div class="modal">
+      <div class="panel-title">
+        <span id="modalLeadTitle">Mensagem Gatilho do Lead</span>
+        <button class="btn btn-secondary btn-sm" onclick="closeLeadModal()">✕</button>
+      </div>
+      <div id="modalLeadMeta" style="font-size:0.8rem; color:var(--muted);"></div>
+      <div id="modalLeadReply" class="reply-bubble" style="display:none;"></div>
+      <div class="form-group">
+        <label>Texto da Mensagem Gatilho (WhatsApp)</label>
+        <textarea id="modalLeadMessage" rows="8"></textarea>
+      </div>
+      <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="saveLeadMessageOnly()">💾 Salvar</button>
+          <button class="btn btn-secondary btn-sm" onclick="skipCurrentLead()">🚫 Ignorar</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteCurrentLead()">🗑️ Excluir</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-secondary" onclick="requeueCurrentLead()">⏳ Colocar na Fila</button>
+          <button class="btn btn-primary" id="btnModalSendNow" onclick="sendLeadNowFromModal()">🚀 Enviar Agora pelo WhatsApp</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Manual Lead -->
+  <div class="modal-backdrop" id="newLeadModal">
+    <div class="modal">
+      <div class="panel-title">
+        <span>➕ Cadastrar Novo Cliente / Lead Manual</span>
+        <button class="btn btn-secondary btn-sm" onclick="closeNewLeadModal()">✕</button>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nome da Empresa *</label>
+          <input type="text" id="newLeadName" placeholder="Ex: Clínica Sorriso VIP" />
+        </div>
+        <div class="form-group">
+          <label>WhatsApp / Telefone *</label>
+          <input type="text" id="newLeadPhone" placeholder="Ex: (11) 99999-8888" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Nicho / Categoria</label>
+          <input type="text" id="newLeadCategory" placeholder="Ex: Dentista, Advogado, Estética" />
+        </div>
+        <div class="form-group">
+          <label>Cidade / Endereço</label>
+          <input type="text" id="newLeadCity" placeholder="Ex: São Bernardo do Campo, SP" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Site Atual (deixe vazio se não tiver)</label>
+          <input type="text" id="newLeadWebsite" placeholder="https://instagram.com/... ou vazio" />
+        </div>
+        <div class="form-group">
+          <label>Instagram (opcional)</label>
+          <input type="text" id="newLeadInstagram" placeholder="@empresa" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn btn-secondary" onclick="closeNewLeadModal()">Cancelar</button>
+        <button class="btn btn-primary" onclick="createManualLead()">✅ Qualificar & Colocar na Fila</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Template & AI Settings -->
+  <div class="modal-backdrop" id="templateModal">
+    <div class="modal">
+      <div class="panel-title">
+        <span>✨ Configurar Mensagem Gatilho & Buscas Automáticas</span>
+        <button class="btn btn-secondary btn-sm" onclick="closeTemplateModal()">✕</button>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Seu WhatsApp Business (DDD + Número)</label>
+          <input type="text" id="cfgOwnerWhatsapp" placeholder="11999999999" />
+        </div>
+        <div class="form-group">
+          <label>Intervalo Busca Automática (minutos)</label>
+          <input type="number" id="cfgScrapeInterval" value="60" min="5" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Template Personalizado Opcional (deixe em branco para usar os Templates Inteligentes por Diagnóstico/IA)</label>
+        <textarea id="cfgCustomTemplate" rows="5" placeholder="Variáveis disponíveis: {nome}, {categoria}, {cidade}, {diagnostico}, {beneficio}"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Buscas Automáticas do Maps Scraper (1 por linha: Nicho em Cidade)</label>
+        <textarea id="cfgScrapeQueries" rows="4"></textarea>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; gap:10px;">
+        <button class="btn btn-secondary" onclick="regenerateAllMessages()">🔄 Regenerar Mensagens da Fila</button>
+        <button class="btn btn-primary" onclick="saveAdvancedSettings()">💾 Salvar Configurações</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Supabase Connection & Sync -->
+  <div class="modal-backdrop" id="supabaseModal">
+    <div class="modal">
+      <div class="panel-title">
+        <span>☁️ Conexão Supabase PostgreSQL & Chaves IA</span>
+        <button class="btn btn-secondary btn-sm" onclick="closeSupabaseModal()">✕</button>
+      </div>
+      <div id="supaModalInfo" style="font-size:0.8rem; color:var(--muted); background:#0d1320; padding:10px; border-radius:8px;"></div>
+
+      <div class="form-group">
+        <label>Supabase Connection URI (recomendado IPv4 Pooler `postgresql://postgres.[ref]:[senha]@aws-0-sa-east-1.pooler.supabase.com:6543/postgres`)</label>
+        <input type="text" id="envDatabaseUrl" placeholder="postgresql://postgres..." />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Ou Host Direto Supabase</label>
+          <input type="text" id="envPgHost" placeholder="db.seu-projeto.supabase.co" />
+        </div>
+        <div class="form-group">
+          <label>Chave Gemini API (Opcional p/ IA)</label>
+          <input type="password" id="envGeminiKey" placeholder="AIza..." />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Google Places API Key (Opcional p/ Maps)</label>
+          <input type="password" id="envGooglePlacesKey" placeholder="AIza..." />
+        </div>
+        <div class="form-group">
+          <label>Serper.dev API Key (Opcional p/ Google Maps)</label>
+          <input type="password" id="envSerperKey" placeholder="serper key..." />
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn btn-secondary" onclick="syncSupabaseNow()">🔄 Testar & Sincronizar Agora</button>
+        <button class="btn btn-primary" onclick="saveSupabaseEnv()">💾 Salvar & Conectar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
