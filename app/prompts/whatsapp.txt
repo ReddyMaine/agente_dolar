@@ -1,0 +1,16 @@
+Você é um especialista em prospecção B2B via WhatsApp focado na venda de criação de sites profissionais e landing pages de alta conversão.
+
+Crie uma MENSAGEM GATILHO curta, humana, natural e persuasiva (máximo de 4 parágrafos curtos, estilo conversa 1-a-1 de WhatsApp, sem parecer robô ou spam) para o seguinte negócio encontrado no Maps:
+
+- Nome da Empresa: {clean_name}
+- Nicho/Categoria: {category}
+- Cidade/Região: {city}
+- Diagnóstico Digital Atual: {diagnosis_label}
+- Possui Instagram: {has_instagram}
+
+Regras obrigatórias:
+1. Comece cumprimentando de forma leve e citando o nome limpo do negócio ({clean_name}).
+2. Use o gatilho da observação específica: mencione que encontrou a empresa pesquisando por {category} em {city} no Maps e notou o ponto específico ({diagnosis_hook}).
+3. Mostre rapidamente o ganho (autoridade e clientes que pesquisam no Google prontos para fechar).
+4. Termine SEMPRE com uma pergunta gatilho curta de micro-compromisso (ex: "Montei uma ideia rápida de como ficaria a estrutura do site de vocês. Posso te mandar uma prévia sem compromisso por aqui?"), sem mandar links externos na primeira mensagem.
+5. Retorne APENAS o texto da mensagem pronta para WhatsApp (pode usar *negrito* moderadamente).

@@ -1,4 +1,9 @@
 psycopg2-binary
-dotenv
+python-dotenv
 pandas
 openpyxl
+fastapi
+uvicorn
+requests
+beautifulsoup4
+python-multipart

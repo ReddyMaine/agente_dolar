@@ -1,0 +1,13 @@
+services:
+  whatsapp-bridge:
+    image: node:22-alpine
+    working_dir: /srv/wa
+    volumes:
+      - ./whatsapp_service:/srv/wa
+    environment:
+      - WA_PORT=3001
+      - WA_BUSINESS_NUMBER=${WA_BUSINESS_NUMBER:-}
+    ports:
+      - "3001:3001"
+    command: sh -c "npm install && node server.js"
+    restart: unless-stopped
